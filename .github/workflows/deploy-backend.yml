@@ -9,6 +9,11 @@ on:
       - '.github/workflows/deploy-backend.yml'
   workflow_dispatch:
 
+# Both workflows deploy into the same server checkout; never run them at once.
+concurrency:
+  group: darshana-vps-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -57,8 +62,14 @@ jobs:
             # Build admin panel
             npm run build
 
+            # The app runs as the site user (not root). Code stays root-owned;
+            # only what Strapi reads/writes at runtime is handed over.
+            chown -R darshanagalketayam:psacln public/uploads
+            chown darshanagalketayam:psacln .env .strapi-updater.json
+            chmod 600 .env
+
             # Recreate from ecosystem.config.js so the Node 24 interpreter
-            # applies (pm2 restart keeps the old interpreter)
+            # and site user apply (pm2 restart keeps the old settings)
             pm2 delete darshana-backend || true
             pm2 start ../ecosystem.config.js --only darshana-backend
             pm2 save

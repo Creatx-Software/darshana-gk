@@ -9,6 +9,11 @@ on:
       - '.github/workflows/deploy-frontend.yml'
   workflow_dispatch:
 
+# Both workflows deploy into the same server checkout; never run them at once.
+concurrency:
+  group: darshana-vps-deploy
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -71,8 +76,12 @@ jobs:
             NEXT_PUBLIC_SITE_URL=https://darshanagalketayam.lk \
             npm run build
 
+            # The app runs as the site user (not root). Code stays root-owned;
+            # only the build output Next writes to at runtime is handed over.
+            chown -R darshanagalketayam:psacln .next
+
             # Recreate from ecosystem.config.js so the Node 24 interpreter
-            # applies (pm2 restart keeps the old interpreter)
+            # and site user apply (pm2 restart keeps the old settings)
             pm2 delete darshana-frontend || true
             pm2 start ../ecosystem.config.js --only darshana-frontend
             pm2 save
