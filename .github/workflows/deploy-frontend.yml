@@ -20,7 +20,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Install dependencies
         working-directory: ./darshana-nextjs
@@ -45,6 +45,10 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT }}
           script: |
+            set -e
+            # Plesk's Node 24 (system Node 20 is end of life)
+            export PATH=/opt/plesk/node/24/bin:$PATH
+
             cd /var/www/vhosts/darshanagalketayam.lk/repo
 
             # Reset any local changes and pull latest
@@ -67,8 +71,10 @@ jobs:
             NEXT_PUBLIC_SITE_URL=https://darshanagalketayam.lk \
             npm run build
 
-            # Restart Next.js using PM2
-            pm2 restart darshana-frontend || pm2 start npm --name "darshana-frontend" -- run start
+            # Recreate from ecosystem.config.js so the Node 24 interpreter
+            # applies (pm2 restart keeps the old interpreter)
+            pm2 delete darshana-frontend || true
+            pm2 start ../ecosystem.config.js --only darshana-frontend
             pm2 save
 
       - name: Deployment Status
