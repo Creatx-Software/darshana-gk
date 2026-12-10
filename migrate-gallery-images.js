@@ -2,10 +2,12 @@ const mysql = require('mysql2/promise');
 
 async function migrateGalleryImages() {
   const connection = await mysql.createConnection({
-    host: 'localhost',
-    user: 'root',
-    password: 'hacker119',
-    database: 'darshana_gk'
+    // Credentials come from the environment; never hardcode them here.
+    host: process.env.DATABASE_HOST || '127.0.0.1',
+    port: Number(process.env.DATABASE_PORT || 3306),
+    user: process.env.DATABASE_USERNAME,
+    password: process.env.DATABASE_PASSWORD,
+    database: process.env.DATABASE_NAME || 'darshana_gk'
   });
 
   try {
