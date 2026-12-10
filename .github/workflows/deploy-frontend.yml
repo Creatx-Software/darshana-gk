@@ -24,7 +24,7 @@ jobs:
 
       - name: Install dependencies
         working-directory: ./darshana-nextjs
-        run: npm install
+        run: npm ci
 
       - name: Build Next.js application
         working-directory: ./darshana-nextjs
@@ -54,8 +54,10 @@ jobs:
             # Navigate to frontend directory
             cd darshana-nextjs
 
-            # Install dependencies
-            npm install --production
+            # Install exactly what package-lock.json pins. Dev deps are needed
+            # because next build requires TypeScript; --production used to
+            # skip them, and Next then installed TypeScript on its own.
+            npm ci --include=dev
 
             # Build Next.js.
             # These are set inline rather than relying on the server's .env so
