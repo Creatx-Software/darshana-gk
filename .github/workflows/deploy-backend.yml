@@ -20,11 +20,11 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Install dependencies
         working-directory: ./darshana-backend
-        run: npm install
+        run: npm ci
 
       - name: Build Strapi admin
         working-directory: ./darshana-backend
@@ -38,22 +38,29 @@ jobs:
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT }}
           script: |
+            set -e
+            # Plesk's Node 24 (Strapi 5.62+ needs Node >= 22; system Node is 20)
+            export PATH=/opt/plesk/node/24/bin:$PATH
+
             cd /var/www/vhosts/darshanagalketayam.lk/repo
 
-            # Pull latest changes
-            git pull origin master
+            # Reset any local changes and pull latest
+            git fetch origin master
+            git reset --hard origin/master
 
-            # Navigate to backend directory
             cd darshana-backend
 
-            # Install dependencies
-            npm install --production
+            # Install exactly what package-lock.json pins (dev deps needed
+            # for the TypeScript admin build)
+            npm ci --include=dev
 
             # Build admin panel
             npm run build
 
-            # Restart Strapi using PM2
-            pm2 restart darshana-backend || pm2 start npm --name "darshana-backend" -- run start
+            # Recreate from ecosystem.config.js so the Node 24 interpreter
+            # applies (pm2 restart keeps the old interpreter)
+            pm2 delete darshana-backend || true
+            pm2 start ../ecosystem.config.js --only darshana-backend
             pm2 save
 
       - name: Deployment Status
